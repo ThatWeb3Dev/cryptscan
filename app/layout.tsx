@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import '@fontsource-variable/geist'; import '@fontsource-variable/jetbrains-mono'; import './globals.css';
+import '@fontsource-variable/geist'; import '@fontsource-variable/jetbrains-mono'; import './globals.css'; import './views.css';
 import { DataProvider } from '@/components/data';
 import { Shell } from '@/components/shell';
 import { APP, TAGLINE } from '@/lib/config';

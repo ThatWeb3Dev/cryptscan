@@ -50,7 +50,7 @@ DefiLlama's `/hacks` address is public but is not listed in its free API documen
 | Change scoring | `lib/score.ts`, and the matching text in `app/settings/page.tsx` |
 | Rename the app | `lib/config.ts` |
 
-The half-circle button in the top bar switches between dark and light. Colours: `app/globals.css` for the interface, `components/theme.ts` for the globe, maps and graph.
+The half-circle button in the top bar switches between dark and light. Colours and small controls: `app/globals.css`. Page layouts: `app/views.css`. Charts and the iris: `components/viz.tsx`. Colours for the globe, maps and graph: `components/theme.ts`.
 
 ## Not included
 

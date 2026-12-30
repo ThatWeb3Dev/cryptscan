@@ -18,9 +18,10 @@ export function Heat() {
   return <div className="heat"><div className="chips"><button className="chip" aria-pressed={by === 'n'} onClick={() => setBy('n')}>Number of incidents</button><button className="chip" aria-pressed={by === 'usd'} onClick={() => setBy('usd')}>Reported loss</button></div><table><thead><tr><th />{'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map((m) => <th key={m}>{m}</th>)}</tr></thead><tbody>{ys.map((y) => <tr key={y}><th>{y}</th>{Array.from({ length: 12 }, (_, m) => { const c = g.get(`${y}-${m}`), v = c ? Math.max(0.12, Math.min(1, sc(c))) : 0; return <td key={m} title={c ? `${c.names.join(', ')}. ${usd(c.usd)} reported.` : 'No record'} style={c ? { background: `color-mix(in oklab, var(--r) ${v * 100}%, var(--bg))`, color: v > 0.55 ? '#fff' : 'var(--t)' } : undefined}>{c ? by === 'n' ? c.n : usd(c.usd) : ''}</td>; })}</tr>)}</tbody></table></div>;
 }
 
-export function Stage({ full = false, shift = 0 }: { full?: boolean; shift?: number }) {
+export function Stage({ full = false, inset }: { full?: boolean; inset?: { l: number; r: number; t: number; b: number } }) {
   const { x, settings } = useData(), [mode, setMode] = useState<Mode>('globe'), [country, setCountry] = useState(''), [sel, setSel] = useState<string[] | null>(null), [focus, setFocus] = useState<any>(null), box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<number | null>(null), [play, setPlay] = useState(false), [speed, setSpeed] = useState(1), [cats, setCats] = useState(['security', 'operational', 'regulatory', 'recovery']), [from, setFrom] = useState('2014-01-01');
+  const rays = useMemo(() => x?.incidents.filter((i) => i.group === 'security' && cats.includes('security')) ?? [], [x, cats]);
   const pts = useMarkers(at, country, cats), t0 = Date.parse(from + 'T00:00:00Z') || Date.UTC(2014, 0, 1), now = useMemo(() => Date.now(), [x]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = useCallback((p: Pt[]) => setSel(p.map((q) => q.ex.id)), []), fail = useCallback(() => setMode('map'), []);
   const countries = useMemo(() => [...new Set(x?.exchanges.filter((e) => e.lat != null).map((e) => e.country))].sort(), [x]);
@@ -29,9 +30,10 @@ export function Stage({ full = false, shift = 0 }: { full?: boolean; shift?: num
   const jump = (c: string) => { setCountry(c); const e = x?.exchanges.find((q) => q.country === c && q.lat != null); if (e) setFocus({ lat: e.lat, lon: e.lon, key: Date.now() }); };
   const ticks = useMemo(() => x?.incidents.filter((i) => i.occurred > t0 && cats.includes(i.group)) ?? [], [x, t0, cats]), counts = useMemo(() => { const c: Partial<Record<Mark, number>> = {}; pts.forEach((p) => c[p.mark] = (c[p.mark] ?? 0) + 1); return c; }, [pts]);
   const geo = mode === 'globe' || mode === 'map' || mode === 'radar';
-  return <div className={`stagewrap ${full ? 'full' : ''}`} ref={box}>
-    <div className="stage">{mode === 'globe' && <Globe points={pts} motion={settings.motion} onPick={pick} focus={focus} shift={shift} onFail={fail} />}{(mode === 'map' || mode === 'radar') && <Flat key={mode} mode={mode} points={pts} motion={settings.motion} onPick={pick} incidents={x?.incidents ?? []} at={at} />}{mode === 'graph' && <Graph compact />}{mode === 'heat' && <Heat />}</div>
+  return <div className={`stagewrap ${full ? 'full' : ''} m-${mode}`} ref={box} style={inset ? { ['--il' as any]: inset.l + 'px', ['--ir' as any]: inset.r + 'px', ['--ib' as any]: inset.b + 'px' } : undefined}>
+    <div className="stage">{mode === 'globe' && <Globe points={pts} motion={settings.motion} onPick={pick} focus={focus} inset={inset ?? { l: 0, r: 0, t: 62, b: 78 }} rays={rays} at={at} onFail={fail} />}{(mode === 'map' || mode === 'radar') && <Flat key={mode} mode={mode} points={pts} motion={settings.motion} onPick={pick} incidents={x?.incidents ?? []} at={at} />}{mode === 'graph' && <Graph compact />}{mode === 'heat' && <Heat />}</div>
     <div className="modes" role="group" aria-label="View">{MODES.map(([m, l]) => <button key={m} aria-pressed={mode === m} onClick={() => { setMode(m); setSel(null); }}>{l}</button>)}</div>
+    {mode === 'globe' && <p className="rayhint">Each ray is an incident from the last five years. Longer means a bigger loss.</p>}
     {geo && <select className="country" aria-label="Filter by jurisdiction" value={country} onChange={(e) => jump(e.target.value)}><option value="">All jurisdictions</option>{countries.map((c) => <option key={c}>{c}</option>)}</select>}
     {full && <button className="fs btn" onClick={() => document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen().catch(() => {})}>Full screen</button>}
     {geo && <ul className="key">{(Object.keys(MARK) as Mark[]).map((m) => <li key={m}><i className="dot" style={{ background: MARK[m].color }} />{MARK[m].label}<em className="mono">{counts[m] ?? 0}</em></li>)}</ul>}
