@@ -1,0 +1,11 @@
+'use client';
+import { useState } from 'react';
+import { useData, usd } from '@/components/data';
+import { Logo, Out, Page, Sec } from '@/components/ui';
+import { ReserveView } from '@/components/reserve';
+export default function P() {
+  const { x } = useData(), r = x?.exchanges.filter((e) => e.kind === 'cex' && x.markets[e.id]?.tvl).sort((a, b) => x.markets[b.id].tvl! - x.markets[a.id].tvl!) ?? [], [s, set] = useState(''), cur = s || r.find((e) => e.id === 'bitstamp')?.id || r[0]?.id;
+  return <Page title="Proof of reserves" lead="Balances of wallets publicly attributed to each exchange. They show assets on-chain, not what the exchange owes, so they cannot prove solvency.">
+    {r.length ? <div className="split rev"><aside><Sec t="Tracked exchanges" note="Source: DefiLlama. Class: third-party attributed wallets, many based on addresses the exchange disclosed."><ul className="picks">{r.map((e) => { const m = x!.markets[e.id], p = (v?: number | null) => v == null ? 'n/a' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`; return <li key={e.id}><button aria-pressed={cur === e.id} onClick={() => set(e.id)}><Logo e={e} /><b>{e.name}</b><span className="mono">{usd(m.tvl)}</span><small className="mono">24h {p(m.change1d)}, 7d {p(m.change7d)}</small></button></li>; })}</ul></Sec></aside><div><Sec t={x?.exchanges.find((e) => e.id === cur)?.name ?? ''} side={<Out url={`https://defillama.com/cexs`}>Open source data</Out>}><ReserveView id={cur} /></Sec></div></div> : <p className="empty">DefiLlama did not answer in the last sync, so no balances can be shown.</p>}
+    <Sec t="How to read the evidence levels"><table className="tbl"><thead><tr><th>Level</th><th>Meaning</th><th>Used here</th></tr></thead><tbody><tr><td>Officially disclosed</td><td>The exchange published its own report or wallet list</td><td>Linked from incident timelines when reported</td></tr><tr><td>Third-party attributed</td><td>A data provider assigned the wallet to the exchange</td><td>All balances on this page</td></tr><tr><td>Independently verified</td><td>An auditor checked assets, and ideally liabilities</td><td>No free source available, so not shown</td></tr><tr><td>Estimated</td><td>Inferred from partial data</td><td>Never mixed into these totals</td></tr></tbody></table></Sec></Page>;
+}
